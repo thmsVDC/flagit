@@ -1,360 +1,286 @@
-# FlagIt — Adivinhe a Bandeira
 
-## 📋 Sobre o Projeto
-FlagIt é um jogo web interativo onde você deve adivinhar o país correspondente à bandeira exibida. O projeto foi desenvolvido com um pipeline completo de CI/CD usando Jenkins, Docker e Docker Compose, atendendo aos requisitos da disciplina S107 - DevOps.
+# FlagIt
 
-## ✨ Funcionalidades
-- Exibe bandeiras aleatórias de países via API REST Countries
-- Feedback imediato sobre a resposta do usuário
-- Sistema de streak (sequência de acertos) persistido em Redis
-- Interface responsiva usando HTML, CSS e JavaScript
-- Backend em FastAPI com rotas RESTful
-- Cache de dados com Redis
-- Pipeline CI/CD automatizado com Jenkins
+An interactive flag guessing game built with FastAPI, Redis, and an automated CI/CD pipeline.
 
-## 🎯 Requisitos Atendidos
+## Overview
 
-### Questão 1 - CI/CD com Jenkins
-- ✅ Sistema de software: Jogo de adivinhação de bandeiras (Flag-It)
-- ✅ Repositório privado configurado
-- ✅ Cobertura de testes: >90% (unitários e de integração)
-- ✅ Gerenciador de dependências: setuptools/pip (não Maven)
-- ✅ Jenkins em modo container via jenkins.Dockerfile
-- ✅ Pipeline com etapas:
-  - Execução de testes com pytest
-  - Build (empacotamento com `python -m build`)
-  - Notificação de usuários via e-mail
-  - Artefatos armazenados no Jenkins
-  - Script de notificação com EMAIL_DESTINO como variável de ambiente
-  - Software instalado via Dockerfile
-  - Pipeline definido via Jenkinsfile (não interface gráfica)
+FlagIt is a web application where players identify countries based on their flags, receive immediate feedback, and track their consecutive correct answers.
 
-### Questão 2 - Docker Hub
-- ✅ Imagem criada e pronta para push no Docker Hub
+Developed as part of the S107 — DevOps course at the National Institute of Telecommunications (Inatel), the project demonstrates continuous integration, continuous delivery, containerization, automated testing, and feature management.
 
-### Questão 3 - Docker Compose
-- ✅ 4 containers:
-  1. **web** - Aplicação FastAPI (via Dockerfile local)
-  2. **redis** - Cache e persistência (via Docker Hub)
-  3. **nginx** - Proxy reverso (via Docker Hub)
-  4. **jenkins** - CI/CD (via jenkins.Dockerfile)
-- ✅ Comunicação entre containers: web ↔ redis
-- ✅ Volumes configurados para persistência
+## Features
 
-## 🏗️ Arquitetura
+- Random country flags retrieved from the REST Countries API.
+- Interactive country guessing game.
+- Immediate feedback on player answers.
+- Persistent streak tracking using Redis.
+- Responsive web interface.
+- RESTful backend API.
+- Redis-based caching.
+- Dynamic feature flags.
+- Automated CI/CD pipeline.
 
-```
-┌─────────────┐
-│   Nginx     │ :80 (Proxy Reverso)
-└──────┬──────┘
-       │
-┌──────▼──────┐      ┌─────────────┐
-│     Web     │◄────►│    Redis    │
-│  (FastAPI)  │ :8000│  (Cache)    │
-└─────────────┘      └─────────────┘
+## Tech Stack
 
-┌─────────────┐
-│   Jenkins   │ :8080 (CI/CD)
-└─────────────┘
+| Component | Technology |
+| --- | --- |
+| Backend | Python, FastAPI |
+| Frontend | HTML, CSS, JavaScript |
+| Cache and persistence | Redis |
+| Reverse proxy | Nginx |
+| Containerization | Docker, Docker Compose |
+| CI/CD | Jenkins |
+| Testing | pytest |
+| Packaging | setuptools |
+| External API | REST Countries |
+
+## Architecture
+
+The application is organized into four containerized services:
+
+```mermaid
+flowchart TD
+    U[User] --> N[Nginx]
+    N --> A[FastAPI]
+    A <--> R[(Redis)]
+    A --> API[REST Countries API]
+    J[Jenkins] -. CI/CD .-> A
 ```
 
-## 🚀 Como Executar
+| Service | Responsibility |
+| --- | --- |
+| Web | Application backend and frontend |
+| Redis | Caching, streak tracking, and feature flags |
+| Nginx | Reverse proxy |
+| Jenkins | Automated integration and delivery pipeline |
 
-### Pré-requisitos
+Docker volumes provide persistent storage for Redis and Jenkins.
+
+## Getting Started
+
+### Prerequisites
+
+- Git
 - Docker
 - Docker Compose
-- Git
 
-### 1. Clonar o Repositório
+### Installation
+
+Clone the repository:
+
 ```bash
-git clone <seu-repositorio>
-cd s107-project-main
+git clone https://github.com/thmsVDC/flagit.git
+cd flagit
 ```
 
-### 2. Subir os Containers
+Build and start the containers:
+
 ```bash
 docker-compose up -d --build
 ```
 
-### 3. Acessar os Serviços
-- **Aplicação Web**: http://localhost:8000
-- **Nginx**: http://localhost:80
-- **Jenkins**: http://localhost:8081
-- **Redis**: localhost:6379
+### Available Services
 
-## 🧪 Testes
+| Service | Address |
+| --- | --- |
+| Web application | http://localhost:8000 |
+| Nginx | http://localhost:80 |
+| Jenkins | http://localhost:8081 |
+| Redis | localhost:6379 |
 
-### Executar Testes Localmente
+Stop the containers:
+
 ```bash
-# Criar ambiente virtual
+docker-compose down
+```
+
+## CI/CD Pipeline
+
+The Jenkins pipeline automates dependency installation, testing, packaging, artifact storage, and email notifications.
+
+```mermaid
+flowchart TD
+    A[Checkout] --> B[Python Setup]
+    B --> C[Install Dependencies]
+    C --> D[Automated Tests]
+    D --> E[Build Package]
+    E --> F[Store Artifacts]
+    F --> G[Email Notification]
+```
+
+The pipeline includes:
+
+- Unit and integration tests.
+- A minimum test coverage requirement of 90%.
+- Automated Python package generation.
+- Test and coverage report storage.
+- Email notifications through Jenkins credentials.
+- Pipeline configuration through a Jenkinsfile.
+
+### Jenkins Credentials
+
+Configure the following credentials in Jenkins:
+
+| Credential | Type | Purpose |
+| --- | --- | --- |
+| `EMAIL_DESTINO` | Secret text | Notification recipient |
+| `mailtrap-smtp` | Username and password | SMTP authentication |
+
+Notification recipients and authentication credentials should not be hardcoded.
+
+## Feature Flags
+
+FlagIt implements a Redis-based feature flag system that allows application features to be enabled or disabled at runtime without redeployment.
+
+The system supports gradual feature releases, operational flexibility, and rapid rollback.
+
+If Redis becomes unavailable, the application uses predefined fallback values.
+
+### Available Flags
+
+| Flag | Description | Default |
+| --- | --- | --- |
+| `enable_streak_system` | Streak tracking | Enabled |
+| `enable_redis_cache` | Redis caching | Enabled |
+| `enable_difficulty_mode` | Future difficulty mode | Disabled |
+| `enable_hints` | Future hint system | Disabled |
+
+### API Endpoints
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/api/flags` | List all feature flags |
+| GET | `/api/flags/{flag_name}` | Retrieve a specific flag |
+| POST | `/api/flags/{flag_name}` | Update a flag |
+
+### Usage Example
+
+Disable the streak tracking system:
+
+```bash
+curl -X POST http://localhost:8000/api/flags/enable_streak_system \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": false}'
+```
+
+Enable it again:
+
+```bash
+curl -X POST http://localhost:8000/api/flags/enable_streak_system \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": true}'
+```
+
+### Security Considerations
+
+The feature flag management endpoints should be protected with authentication and authorization before production deployment.
+
+The current implementation is intended for educational and development environments.
+
+## Testing
+
+The project includes unit and integration tests using pytest and FastAPI TestClient.
+
+External API calls and Redis operations are mocked to support deterministic testing.
+
+### Local Setup
+
+Create a virtual environment:
+
+```bash
 python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# ou
-.\venv\Scripts\Activate.ps1  # Windows
+```
 
-# Instalar dependências
+Activate the environment on Windows:
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+Or on Linux and macOS:
+
+```bash
+source venv/bin/activate
+```
+
+Install the dependencies:
+
+```bash
 pip install -r requirements.txt
+```
 
-# Executar testes com cobertura (90%+ obrigatório)
+### Run Tests
+
+```bash
+pytest
+```
+
+Run tests with coverage enforcement:
+
+```bash
 pytest tests/ --cov=app --cov-report=html --cov-report=term-missing --cov-fail-under=90
 ```
 
-### Ver Relatório de Cobertura
-Os relatórios de cobertura são gerados em `reports/coverage_html/`
+Run feature flag tests:
 
-### Observações sobre Testes
-- O projeto possui >90% de cobertura de testes ✅
-- Testes unitários e de integração usando pytest
-- Mock de APIs externas e Redis para testes determinísticos
-- TestClient do FastAPI para simular requisições HTTP
+```bash
+pytest tests/test_feature_flags.py -v
+pytest tests/test_feature_flags_integration.py -v
+```
 
-## 📦 Build e Deploy
+The HTML coverage report is generated in `reports/coverage_html/`.
 
-### Build do Pacote (setuptools)
+## Build
+
+Generate the Python distribution packages:
+
 ```bash
 pip install build
 python -m build
-# Gera dist/*.whl e dist/*.tar.gz
 ```
 
-### Push para Docker Hub 
+The generated wheel and source distribution are stored in `dist/`.
+
+## Docker Hub
+
+The project image is available on Docker Hub:
+
+[felipesouzasi/projeto-devops](https://hub.docker.com/r/felipesouzasi/projeto-devops)
+
+Pull the published image:
+
 ```bash
-docker login
-docker tag s107-project-main-web:latest <seu-usuario>/flag-it:latest
-docker push <seu-usuario>/flag-it:latest
+docker pull felipesouzasi/projeto-devops:1.0
 ```
 
-## 🔧 Configuração do Jenkins
+## Project Structure
 
-### 1. Credenciais no Jenkins
-- **EMAIL_DESTINO** (Secret text): seu-email@exemplo.com
-- **mailtrap-smtp** (Username/Password): credenciais SMTP
-
-### 2. Pipeline Automático
-- Checkout → Setup Python → Install Deps → Tests (90%+) → Build → Artifacts → Notification
-- Artefatos salvos: .whl, .tar.gz, relatórios de teste e cobertura
-
-## 📧 Notificação
-Script `scripts/shell.sh` com **EMAIL_DESTINO** como variável de ambiente
-
-## 🗂️ Estrutura
-```
-├── app/              # Código da aplicação
-├── tests/            # Testes (90%+ cobertura)
-├── scripts/          # Scripts de notificação
-├── Dockerfile        # Container web (via Dockerfile)
-├── jenkins.Dockerfile # Jenkins com Python instalado
-├── docker-compose.yml # 4 containers: web, redis, nginx, jenkins
-└── Jenkinsfile       # Pipeline CI/CD
+```text
+flagit/
+├── app/                  # Application source code
+├── tests/                # Unit and integration tests
+├── scripts/              # Notification scripts
+├── Dockerfile            # Application container
+├── jenkins.Dockerfile    # Jenkins container
+├── docker-compose.yml    # Container orchestration
+├── Jenkinsfile           # CI/CD pipeline
+└── requirements.txt      # Python dependencies
 ```
 
-## 🔒 Volumes
-- `jenkins_home`: Dados do Jenkins
-- `redis_data`: Dados do Redis (persistência)
+## Academic Context
 
-## 🌐 Comunicação
-- **Web ↔ Redis**: Via `REDIS_HOST=redis`
-- **Nginx ↔ Web**: Proxy reverso
+- Institution: National Institute of Telecommunications (Inatel)
+- Course: S107 — DevOps
+- Focus: CI/CD, containerization, automated testing, and feature management
 
-## 📊 Artefatos Jenkins
-- Pacotes: .whl, .tar.gz
-- Relatórios: JUnit XML, HTML, Coverage
+## Contributors
 
-## 📝 Checklist Requisitos S107
-- [x] Sistema funcional
-- [x] 90%+ cobertura de testes
-- [x] setuptools
-- [x] Jenkins container com Python via Dockerfile
-- [x] Pipeline: Testes → Build → Artifacts → Notification
-- [x] E-mail não hardcoded (variável ambiente)
-- [x] Pipeline via Jenkinsfile
-- [x] 4 containers: web (dockerfile), redis (dockerhub), nginx, jenkins
-- [x] Comunicação web↔redis
-- [x] Volumes persistentes
-
-## 👨‍💻 Autors
 - Bianca Ribeiro de Souza
 - Felipe Santos de Souza
 - Lavínia Vitória Ribeiro Amaral
 - Thomas Victor Dias Carvalho
 
-## 🚩 Feature Flags - Sistema de Toggles
+## License
 
-O projeto implementa um sistema de **Feature Flags** (Feature Toggles) para controle de funcionalidades em tempo real, uma prática de DevOps que permite:
-- **A/B Testing**: Habilitar features apenas para um grupo de usuários
-- **Zero-Downtime Deployments**: Implementar código novo desabilitado e ativá-lo quando estiver pronto
-- **Rollback Instantâneo**: Desabilitar features problemáticas sem redeploy
-- **Continuous Delivery**: Separar deploy de release
-
-### 🔧 Arquitetura
-- **Armazenamento**: Redis (chave-valor persistente)
-- **Fallback Seguro**: Se Redis falhar, usa valores padrão do código
-- **API RESTful**: Endpoints para gerenciar flags
-
-### 📋 Feature Flags Disponíveis
-
-|           Flag           |            Descrição            | Padrão |
-|--------------------------|---------------------------------|--------|
-| `enable_streak_system`   | Sistema de sequência de acertos | `true` |
-| `enable_redis_cache`     | Cache de dados no Redis         | `true` |
-| `enable_difficulty_mode` | Modo de dificuldade (futuro)    | `false`|
-| `enable_hints`           | Sistema de dicas (futuro)       | `false`|
-
-### 🌐 Endpoints da API
-
-#### Listar Todas as Flags
-```bash
-GET /api/flags
-
-# Resposta:
-{
-  "enable_streak_system": true,
-  "enable_redis_cache": true,
-  "enable_difficulty_mode": false,
-  "enable_hints": false
-}
-```
-
-#### Obter Uma Flag Específica
-```bash
-GET /api/flags/enable_streak_system
-
-# Resposta:
-{
-  "flag_name": "enable_streak_system",
-  "enabled": true
-}
-```
-
-#### Atualizar Uma Flag
-```bash
-POST /api/flags/enable_streak_system
-Content-Type: application/json
-
-{
-  "enabled": false
-}
-
-# Resposta:
-{
-  "message": "Flag 'enable_streak_system' atualizada com sucesso",
-  "flag_name": "enable_streak_system",
-  "enabled": false
-}
-```
-
-### 💡 Exemplo de Uso
-
-#### Desabilitar Sistema de Streak em Produção
-```bash
-# Desabilitar sem redeploy
-curl -X POST http://localhost:8000/api/flags/enable_streak_system \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": false}'
-
-# Usuários param de ver/acumular streak imediatamente
-
-# Reabilitar quando o problema for corrigido
-curl -X POST http://localhost:8000/api/flags/enable_streak_system \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": true}'
-```
-
-#### Implementar Nova Feature Gradualmente
-```bash
-# 1. Fazer deploy do código com flag desabilitada
-#    (código está em produção, mas inativo)
-
-# 2. Testar internamente habilitando via API
-curl -X POST http://localhost:8000/api/flags/enable_hints \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": true}'
-
-# 3. Monitorar métricas
-
-# 4. Se tudo OK, manter habilitado
-# 5. Se houver problemas, desabilitar instantaneamente
-curl -X POST http://localhost:8000/api/flags/enable_hints \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": false}'
-```
-
-### 🧪 Testes de Feature Flags
-
-O sistema possui cobertura completa de testes:
-
-```bash
-# Testes unitários do FeatureFlagManager
-pytest tests/test_feature_flags.py -v
-
-# Testes de integração dos endpoints
-pytest tests/test_feature_flags_integration.py -v
-```
-
-**20 novos testes adicionados**, cobrindo:
-- ✅ Leitura/escrita de flags no Redis
-- ✅ Fallback para valores padrão quando Redis está indisponível
-- ✅ Validação de tipos nos endpoints (FastAPI Pydantic)
-- ✅ Integração com sistema de streak
-- ✅ Tratamento de erros gracioso
-
-### 📊 Benefícios para DevOps
-
-1. **Redução de Risco**: Features podem ser desabilitadas instantaneamente se causarem problemas
-2. **Testes em Produção**: Feature pode ser habilitada apenas para equipe interna primeiro
-3. **Separação Deploy/Release**: Código vai para produção desabilitado, ativa depois
-4. **Métricas A/B**: Habilitar para 50% dos usuários e comparar comportamento
-5. **Conformidade**: Desabilitar features em ambientes regulados sem redeploy
-
-### 🔐 Segurança
-
-- ⚠️ **Produção**: Recomenda-se adicionar autenticação nos endpoints `/api/flags/*`
-- Use API Gateway (Kong, AWS API Gateway) ou middleware FastAPI para proteger
-- Exemplo com FastAPI Depends:
-
-```python
-from fastapi import Depends, HTTPException, Header
-
-async def verify_admin_token(x_admin_token: str = Header()):
-    if x_admin_token != os.getenv("ADMIN_TOKEN"):
-        raise HTTPException(status_code=403, detail="Não autorizado")
-
-@router.post("/api/flags/{flag_name}", dependencies=[Depends(verify_admin_token)])
-async def update_feature_flag(...):
-    ...
-```
-
-Para rodar os testes do projeto, utilize o framework `pytest`. Os testes utilizam o `TestClient` do FastAPI para simular requisições HTTP à aplicação, permitindo validar as rotas e respostas do servidor. Além disso, funções assíncronas são mockadas para garantir que os testes sejam determinísticos e independentes de fatores externos.
-
-### Passos para rodar os testes:
-1. Certifique-se de que o ambiente virtual está ativado.
-2. Instale as dependências de teste (se houver um arquivo `requirements-test.txt` ou similar):
-   ```bash
-   pip install -r requirements-test.txt
-   ```
-3. Execute os testes com:
-   ```bash
-   pytest
-   ```
-
-### Observações:
-- O uso do `TestClient` permite testar rotas FastAPI sem a necessidade de rodar o servidor manualmente.
-- Para funções assíncronas, utilize mocks com bibliotecas como `unittest.mock` para simular o comportamento esperado e controlar os retornos durante os testes.
-
-## Questão 2 — Imagem Docker Publicada no Docker Hub
-
-A imagem referente ao sistema desenvolvido no projeto de DevOps está disponível publicamente no Docker Hub.
-
-**Repositório Docker Hub:**  
-[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-felipesouzasi%2Fprojeto--devops-blue)](https://hub.docker.com/r/felipesouzasi/projeto-devops)
-
-
-**Tag utilizada:** `1.0`
-
-### Para baixar a imagem:
-```bash
-docker pull felipesouzasi/projeto-devops:1.0
-```
-
-## Licença
-Este projeto está licenciado sob a Licença MIT. Veja o arquivo LICENSE para mais detalhes.
+This project is licensed under the [MIT License](LICENSE).
